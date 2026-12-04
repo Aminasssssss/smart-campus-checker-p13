@@ -83,11 +83,11 @@
         return "Start time must be later than the current time (" + toHHMM(now) + ").";
       case REASONS.INVALID_DURATION:
         if (isInt(duration) && duration > MAX_DURATION) {
-          var shown = duration <= MAX_ECHO ? duration + " minutes" : "more than 120 minutes";
+          var shown = duration <= MAX_ECHO ? duration + " minutes" : "more than " + MAX_DURATION + " minutes";
           return "Duration is too long: " + shown + ". The maximum is " + MAX_DURATION +
-            " minutes (" + (MAX_DURATION / 60) + " hours). Choose " + MAX_DURATION + " minutes or less.";
+            " minutes. Choose " + MAX_DURATION + " minutes or less.";
         }
-        return "Duration must be a whole number from 1 to 120 minutes.";
+        return "Duration must be a whole number from 1 to " + MAX_DURATION + " minutes.";
       default:
         return "The booking must end by 24:00 (midnight).";
     }

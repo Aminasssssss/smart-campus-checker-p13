@@ -126,9 +126,19 @@ class TestConsistencyWithBaseline(unittest.TestCase):
 class TestDurationFeedback(unittest.TestCase):
     """Issue #1 / #2: clear feedback for a duration over 120 minutes; decisions unchanged."""
 
-    TOO_LONG_121 = ("Duration is too long: 121 minutes. The maximum is 120 minutes (2 hours). "
-                    "Choose 120 minutes or less.")
-    GENERIC = "Duration must be a whole number from 1 to 120 minutes."
+    # Expected texts come from shared/contract.json, the same source as the JS tests.
+    CASES = {c["id"]: c for c in CONTRACT["test_cases"]}
+    TOO_LONG_121 = CASES["T9"]["expected_message"]
+    GENERIC = CASES["T10"]["expected_message"]
+
+    def test_shared_message_cases_t9_t10(self):
+        for cid in ("T9", "T10"):
+            c = self.CASES[cid]
+            with self.subTest(case=cid):
+                r = self.check(c["start"], c["duration"], c["blocked"])
+                self.assertIs(r["available"], c["expected_available"])
+                self.assertEqual(r["reason"], c["expected_reason"])
+                self.assertEqual(r["message"], c["expected_message"])
 
     def check(self, start, duration, blocked=False, existing=None):
         return check_availability(start, duration, NOW, blocked,
@@ -144,8 +154,8 @@ class TestDurationFeedback(unittest.TestCase):
         r = self.check(600, 500)
         self.assertIs(r["available"], False)
         self.assertEqual(r["reason"], INVALID_DURATION)
-        self.assertEqual(r["message"], "Duration is too long: 500 minutes. The maximum is 120 minutes "
-                                       "(2 hours). Choose 120 minutes or less.")
+        self.assertEqual(r["message"], "Duration is too long: 500 minutes. The maximum is 120 minutes. "
+                                       "Choose 120 minutes or less.")
         self.assertIn("122 minutes", self.check(600, 122)["message"])
 
     def test_huge_duration_does_not_raise_and_is_not_echoed(self):

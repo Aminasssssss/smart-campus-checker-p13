@@ -69,10 +69,10 @@ def build_message(reason, start, duration, now, conflict):
     if reason == INVALID_DURATION:
         if _is_int(duration) and duration > MAX_DURATION:
             # Echo the value only when it is short; huge integers are not converted to text.
-            shown = f"{duration} minutes" if duration <= MAX_ECHO else "more than 120 minutes"
-            return (f"Duration is too long: {shown}. The maximum is {MAX_DURATION} minutes "
-                    f"({MAX_DURATION // 60} hours). Choose {MAX_DURATION} minutes or less.")
-        return "Duration must be a whole number from 1 to 120 minutes."
+            shown = f"{duration} minutes" if duration <= MAX_ECHO else f"more than {MAX_DURATION} minutes"
+            return (f"Duration is too long: {shown}. The maximum is {MAX_DURATION} minutes. "
+                    f"Choose {MAX_DURATION} minutes or less.")
+        return f"Duration must be a whole number from 1 to {MAX_DURATION} minutes."
     return "The booking must end by 24:00 (midnight)."
 
 

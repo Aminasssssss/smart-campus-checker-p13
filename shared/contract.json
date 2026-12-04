@@ -53,6 +53,12 @@
      "expected_result": "Validation error", "expected_available": false, "expected_reason": "PAST_START"},
     {"id": "T7", "description": "adjacent non-overlapping interval (touches BK-1 end and BK-2 start)", "start": 660, "start_hhmm": "11:00", "duration": 60, "blocked": false,
      "expected_result": "Available", "expected_available": true, "expected_reason": "OK"},
-    {"id": "T8", "description": "booking data unchanged after checks T1-T7", "expected_result": "Bookings identical before and after"}
+    {"id": "T8", "description": "booking data unchanged after checks T1-T7", "expected_result": "Bookings identical before and after"},
+    {"id": "T9", "description": "duration 121 minutes: too-long message (shared by Python and JS tests)", "start": 1020, "start_hhmm": "17:00", "duration": 121, "blocked": false,
+     "expected_result": "Validation error", "expected_available": false, "expected_reason": "INVALID_DURATION",
+     "expected_message": "Duration is too long: 121 minutes. The maximum is 120 minutes. Choose 120 minutes or less."},
+    {"id": "T10", "description": "duration 0: generic duration message (shared by Python and JS tests)", "start": 810, "start_hhmm": "13:30", "duration": 0, "blocked": false,
+     "expected_result": "Validation error", "expected_available": false, "expected_reason": "INVALID_DURATION",
+     "expected_message": "Duration must be a whole number from 1 to 120 minutes."}
   ]
 }
