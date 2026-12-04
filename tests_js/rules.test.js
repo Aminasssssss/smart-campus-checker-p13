@@ -70,3 +70,22 @@ test("messages match the Python implementation", () => {
     "Start time must be later than the current time (09:00)."
   );
 });
+
+test("Issue #1/#2: duration messages match the shared contract (T9, T10) and cover the same values as Python", () => {
+  const b = pairs();
+  const cases = Object.fromEntries(contract.test_cases.map((c) => [c.id, c]));
+  for (const id of ["T9", "T10"]) {
+    const c = cases[id];
+    const r = rules.check(c.start, c.duration, contract.now, c.blocked, b);
+    assert.equal(r.available, c.expected_available, id);
+    assert.equal(r.reason, c.expected_reason, id);
+    assert.equal(r.message, c.expected_message, id);
+  }
+  assert.equal(rules.check(600, 500, contract.now, false, b).message,
+    "Duration is too long: 500 minutes. The maximum is 120 minutes. Choose 120 minutes or less.");
+  assert.match(rules.check(1020, 1e21, contract.now, false, b).message, /more than 120 minutes/);
+  for (const d of [0, 1.5, 121.5, -5, "121"]) {
+    assert.equal(rules.check(810, d, contract.now, false, b).message, cases.T10.expected_message, String(d));
+  }
+  assert.equal(rules.check(1100, 120, contract.now, false, b).reason, "OK");
+});

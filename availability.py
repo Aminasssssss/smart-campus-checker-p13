@@ -16,6 +16,9 @@ PAST_START = "PAST_START"
 INVALID_DURATION = "INVALID_DURATION"
 ENDS_AFTER_MIDNIGHT = "ENDS_AFTER_MIDNIGHT"
 
+# Largest duration value repeated back in a message (longer values are not echoed).
+MAX_ECHO = 99999
+
 VALIDATION_REASONS = frozenset(
     {INVALID_START, PAST_START, INVALID_DURATION, ENDS_AFTER_MIDNIGHT}
 )
@@ -64,7 +67,12 @@ def build_message(reason, start, duration, now, conflict):
     if reason == PAST_START:
         return f"Start time must be later than the current time ({to_hhmm(now)})."
     if reason == INVALID_DURATION:
-        return "Duration must be a whole number from 1 to 120 minutes."
+        if _is_int(duration) and duration > MAX_DURATION:
+            # Echo the value only when it is short; huge integers are not converted to text.
+            shown = f"{duration} minutes" if duration <= MAX_ECHO else f"more than {MAX_DURATION} minutes"
+            return (f"Duration is too long: {shown}. The maximum is {MAX_DURATION} minutes. "
+                    f"Choose {MAX_DURATION} minutes or less.")
+        return f"Duration must be a whole number from 1 to {MAX_DURATION} minutes."
     return "The booking must end by 24:00 (midnight)."
 
 

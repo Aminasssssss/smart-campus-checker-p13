@@ -123,5 +123,76 @@ class TestConsistencyWithBaseline(unittest.TestCase):
                     self.assertIn(result["reason"], VALIDATION_REASONS)
 
 
+class TestDurationFeedback(unittest.TestCase):
+    """Issue #1 / #2: clear feedback for a duration over 120 minutes; decisions unchanged."""
+
+    # Expected texts come from shared/contract.json, the same source as the JS tests.
+    CASES = {c["id"]: c for c in CONTRACT["test_cases"]}
+    TOO_LONG_121 = CASES["T9"]["expected_message"]
+    GENERIC = CASES["T10"]["expected_message"]
+
+    def test_shared_message_cases_t9_t10(self):
+        for cid in ("T9", "T10"):
+            c = self.CASES[cid]
+            with self.subTest(case=cid):
+                r = self.check(c["start"], c["duration"], c["blocked"])
+                self.assertIs(r["available"], c["expected_available"])
+                self.assertEqual(r["reason"], c["expected_reason"])
+                self.assertEqual(r["message"], c["expected_message"])
+
+    def check(self, start, duration, blocked=False, existing=None):
+        return check_availability(start, duration, NOW, blocked,
+                                  contract_bookings() if existing is None else existing)
+
+    def test_121_minutes_regression(self):
+        r = self.check(1020, 121)
+        self.assertIs(r["available"], False)
+        self.assertEqual(r["reason"], INVALID_DURATION)
+        self.assertEqual(r["message"], self.TOO_LONG_121)
+
+    def test_other_values_over_max_show_the_entered_value(self):
+        r = self.check(600, 500)
+        self.assertIs(r["available"], False)
+        self.assertEqual(r["reason"], INVALID_DURATION)
+        self.assertEqual(r["message"], "Duration is too long: 500 minutes. The maximum is 120 minutes. "
+                                       "Choose 120 minutes or less.")
+        self.assertIn("122 minutes", self.check(600, 122)["message"])
+
+    def test_huge_duration_does_not_raise_and_is_not_echoed(self):
+        r = self.check(1020, 10 ** 5000)
+        self.assertEqual(r["reason"], INVALID_DURATION)
+        self.assertIn("more than 120 minutes", r["message"])
+
+    def test_check_order_with_121_minutes(self):
+        self.assertEqual(self.check(480, 121)["reason"], PAST_START)
+        late = self.check(1380, 121)
+        self.assertEqual(late["reason"], INVALID_DURATION)
+        self.assertIn("121 minutes", late["message"])
+
+    def test_120_minutes_still_available(self):
+        r = self.check(1100, 120)
+        self.assertIs(r["available"], True)
+        self.assertEqual(r["reason"], OK)
+
+    def test_zero_negative_and_non_integer_keep_generic_message(self):
+        for duration in (0, -5, 1.5, 121.5, None, True):
+            with self.subTest(duration=repr(duration)):
+                r = self.check(810, duration)
+                self.assertEqual(r["reason"], INVALID_DURATION)
+                self.assertEqual(r["message"], self.GENERIC)
+
+    def test_overlap_blocked_and_adjacent_unchanged(self):
+        self.assertEqual(self.check(630, 60)["reason"], OVERLAP)
+        self.assertEqual(self.check(810, 60, blocked=True)["reason"], ROOM_BLOCKED)
+        self.assertEqual(self.check(660, 60)["reason"], OK)
+
+    def test_bookings_unchanged_after_duration_checks(self):
+        existing = contract_bookings()
+        snapshot = copy.deepcopy(existing)
+        for duration in (0, 120, 121, 500):
+            check_availability(1020, duration, NOW, False, existing)
+        self.assertEqual(existing, snapshot)
+
+
 if __name__ == "__main__":
     unittest.main()
