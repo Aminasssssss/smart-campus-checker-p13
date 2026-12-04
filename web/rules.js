@@ -8,6 +8,7 @@
 
   var MINUTES_PER_DAY = 1440;
   var MAX_DURATION = 120;
+  var MAX_ECHO = 99999; // largest duration repeated back in a message
 
   var REASONS = Object.freeze({
     OK: "OK",
@@ -82,8 +83,9 @@
         return "Start time must be later than the current time (" + toHHMM(now) + ").";
       case REASONS.INVALID_DURATION:
         if (isInt(duration) && duration > MAX_DURATION) {
-          return "Duration is too long: " + duration + " minutes. The maximum is " + MAX_DURATION +
-            " minutes (2 hours). Choose " + MAX_DURATION + " minutes or less.";
+          var shown = duration <= MAX_ECHO ? duration + " minutes" : "more than 120 minutes";
+          return "Duration is too long: " + shown + ". The maximum is " + MAX_DURATION +
+            " minutes (" + (MAX_DURATION / 60) + " hours). Choose " + MAX_DURATION + " minutes or less.";
         }
         return "Duration must be a whole number from 1 to 120 minutes.";
       default:
