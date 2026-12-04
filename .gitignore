@@ -1,0 +1,13 @@
+# Generated files
+dist/
+__pycache__/
+*.pyc
+node_modules/
+*.log
+.DS_Store
+
+# Secrets and local settings (never commit)
+.env
+.env.*
+*.pem
+*.key

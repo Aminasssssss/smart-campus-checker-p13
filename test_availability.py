@@ -1,0 +1,127 @@
+"""Tests for availability.check_availability against the shared contract."""
+
+import copy
+import json
+import pathlib
+import unittest
+
+from availability import (
+    ENDS_AFTER_MIDNIGHT, INVALID_DURATION, INVALID_START, OK, OVERLAP,
+    PAST_START, ROOM_BLOCKED, VALIDATION_REASONS, check_availability,
+)
+from booking import can_book
+
+HERE = pathlib.Path(__file__).parent
+CONTRACT_PATH = next(
+    p for p in (HERE / "shared" / "contract.json", HERE / "contract.json") if p.exists()
+)
+CONTRACT = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
+NOW = CONTRACT["now"]
+
+
+def contract_bookings():
+    """Fictional bookings from the contract as (start, end) tuples."""
+    return [(b["start"], b["end"]) for b in CONTRACT["bookings"]]
+
+
+def result_label(result):
+    """Map a result to the label used in the contract."""
+    if result["available"]:
+        return "Available"
+    if result["reason"] in VALIDATION_REASONS:
+        return "Validation error"
+    return "Unavailable"
+
+
+class TestSharedCases(unittest.TestCase):
+    """Shared test cases T1-T8 from shared/contract.json."""
+
+    def test_t1_to_t7(self):
+        for case in CONTRACT["test_cases"][:7]:
+            with self.subTest(case=case["id"]):
+                result = check_availability(
+                    case["start"], case["duration"], NOW, case["blocked"], contract_bookings()
+                )
+                self.assertIs(result["available"], case["expected_available"])
+                self.assertEqual(result["reason"], case["expected_reason"])
+                self.assertEqual(result_label(result), case["expected_result"])
+                self.assertTrue(result["message"])
+
+    def test_t8_bookings_unchanged_after_checks(self):
+        existing = contract_bookings()
+        snapshot = copy.deepcopy(existing)
+        for case in CONTRACT["test_cases"][:7]:
+            check_availability(case["start"], case["duration"], NOW, case["blocked"], existing)
+        self.assertEqual(existing, snapshot)
+
+
+class TestReasonsAndMessages(unittest.TestCase):
+    """Every reason code is reachable and its message is specific."""
+
+    def check(self, start, duration, blocked=False):
+        return check_availability(start, duration, NOW, blocked, contract_bookings())
+
+    def test_reason_codes(self):
+        cases = [
+            ("start missing", None, 30, False, INVALID_START),
+            ("start as text", "13:30", 30, False, INVALID_START),
+            ("start not whole minute", 600.5, 30, False, INVALID_START),
+            ("start is bool", True, 30, False, INVALID_START),
+            ("start 1440", 1440, 1, False, INVALID_START),
+            ("start equals now", 540, 30, False, PAST_START),
+            ("duration missing", 810, None, False, INVALID_DURATION),
+            ("duration negative", 810, -5, False, INVALID_DURATION),
+            ("duration float", 810, 1.5, False, INVALID_DURATION),
+            ("duration exactly 120", 1100, 120, False, OK),
+            ("ends after midnight", 1400, 60, False, ENDS_AFTER_MIDNIGHT),
+            ("ends exactly 24:00", 1380, 60, False, OK),
+            ("blocked and overlapping", 630, 60, True, ROOM_BLOCKED),
+            ("invalid and blocked", 810, 0, True, INVALID_DURATION),
+            ("overlap inside BK-3", 910, 30, False, OVERLAP),
+        ]
+        for name, start, duration, blocked, reason in cases:
+            with self.subTest(case=name):
+                self.assertEqual(self.check(start, duration, blocked)["reason"], reason)
+
+    def test_messages(self):
+        self.assertEqual(self.check(810, 60)["message"], "Available: 13:30 to 14:30 is free.")
+        self.assertEqual(
+            self.check(630, 60)["message"],
+            "Unavailable: the request overlaps the existing booking 10:00 to 11:00.",
+        )
+        self.assertEqual(
+            self.check(480, 30)["message"],
+            "Start time must be later than the current time (09:00).",
+        )
+
+
+class TestConsistencyWithBaseline(unittest.TestCase):
+    """The available flag must equal the frozen can_book for every request."""
+
+    def test_exhaustive_sweep(self):
+        existing = contract_bookings()
+        mismatches = []
+        checked = 0
+        for now in (0, NOW, 1438):
+            for blocked in (False, True):
+                for start in range(-5, 1446):
+                    for duration in range(-2, 123):
+                        new = check_availability(start, duration, now, blocked, existing)["available"]
+                        old = can_book(start, start + duration, now, blocked, existing)
+                        checked += 1
+                        if new is not old:
+                            mismatches.append((now, blocked, start, duration))
+        self.assertGreater(checked, 1_000_000)
+        self.assertEqual(mismatches, [])
+
+    def test_type_inputs_never_available(self):
+        for start in (None, "810", 810.0, True):
+            for duration in (None, "60", 60.0, False, 60):
+                with self.subTest(start=repr(start), duration=repr(duration)):
+                    result = check_availability(start, duration, NOW, False, [])
+                    self.assertIs(result["available"], False)
+                    self.assertIn(result["reason"], VALIDATION_REASONS)
+
+
+if __name__ == "__main__":
+    unittest.main()

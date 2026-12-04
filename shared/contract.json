@@ -1,0 +1,58 @@
+{
+  "contract_version": "1.0",
+  "user_story": "As a student, I want to check a room's availability so that I can choose a valid booking time. The check does not create or confirm bookings.",
+  "acceptance_criteria": {
+    "AC1": "Start time must be in the future.",
+    "AC2": "Duration must be greater than zero and at most 120 minutes.",
+    "AC3": "Overlapping bookings are unavailable.",
+    "AC4": "Blocked room is unavailable.",
+    "AC5": "Display a clear decision without changing existing bookings.",
+    "AC6": "Invalid input receives understandable feedback."
+  },
+  "inputs": {
+    "start": "Start time, whole minutes after midnight (UI: HH:MM)",
+    "duration": "Whole minutes, 1 to 120",
+    "blocked": "Room blocked flag (true/false)",
+    "bookings": "Fictional existing bookings, list of [start, end) intervals in minutes"
+  },
+  "outputs": {
+    "available": "Boolean availability decision",
+    "reason": "Reason code (see reason_codes)",
+    "message": "Visible message shown to the student"
+  },
+  "reason_codes": {
+    "OK": "Request is valid and the interval is free (Available)",
+    "OVERLAP": "Interval overlaps an existing booking (Unavailable, AC3)",
+    "ROOM_BLOCKED": "Room is blocked (Unavailable, AC4)",
+    "INVALID_START": "Start time missing, not a whole minute, or outside 00:00-23:59 (Validation error, AC6)",
+    "PAST_START": "Start time is not later than now (Validation error, AC1)",
+    "INVALID_DURATION": "Duration missing, not a whole number, zero or below, or above 120 (Validation error, AC2)",
+    "ENDS_AFTER_MIDNIGHT": "Start plus duration is later than 24:00 (Validation error, AC1 day bound)"
+  },
+  "check_order": ["INVALID_START", "PAST_START", "INVALID_DURATION", "ENDS_AFTER_MIDNIGHT", "ROOM_BLOCKED", "OVERLAP", "OK"],
+  "room": "B-204 (fictional)",
+  "now": 540,
+  "now_hhmm": "09:00",
+  "bookings": [
+    {"id": "BK-1", "title": "Fictional study group", "start": 600, "end": 660},
+    {"id": "BK-2", "title": "Fictional seminar", "start": 720, "end": 780},
+    {"id": "BK-3", "title": "Fictional club meeting", "start": 900, "end": 990}
+  ],
+  "test_cases": [
+    {"id": "T1", "description": "valid free interval", "start": 810, "start_hhmm": "13:30", "duration": 60, "blocked": false,
+     "expected_result": "Available", "expected_available": true, "expected_reason": "OK"},
+    {"id": "T2", "description": "overlap with an existing booking", "start": 630, "start_hhmm": "10:30", "duration": 60, "blocked": false,
+     "expected_result": "Unavailable", "expected_available": false, "expected_reason": "OVERLAP"},
+    {"id": "T3", "description": "blocked room", "start": 810, "start_hhmm": "13:30", "duration": 60, "blocked": true,
+     "expected_result": "Unavailable", "expected_available": false, "expected_reason": "ROOM_BLOCKED"},
+    {"id": "T4", "description": "duration = 0", "start": 810, "start_hhmm": "13:30", "duration": 0, "blocked": false,
+     "expected_result": "Validation error", "expected_available": false, "expected_reason": "INVALID_DURATION"},
+    {"id": "T5", "description": "duration = 121 minutes", "start": 1020, "start_hhmm": "17:00", "duration": 121, "blocked": false,
+     "expected_result": "Validation error", "expected_available": false, "expected_reason": "INVALID_DURATION"},
+    {"id": "T6", "description": "past start time", "start": 480, "start_hhmm": "08:00", "duration": 30, "blocked": false,
+     "expected_result": "Validation error", "expected_available": false, "expected_reason": "PAST_START"},
+    {"id": "T7", "description": "adjacent non-overlapping interval (touches BK-1 end and BK-2 start)", "start": 660, "start_hhmm": "11:00", "duration": 60, "blocked": false,
+     "expected_result": "Available", "expected_available": true, "expected_reason": "OK"},
+    {"id": "T8", "description": "booking data unchanged after checks T1-T7", "expected_result": "Bookings identical before and after"}
+  ]
+}

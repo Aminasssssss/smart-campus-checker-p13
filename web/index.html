@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Room Availability Checker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Smart Campus Room Availability Checker</h1>
+    <p class="note">Fictional data only. This page checks availability; it does not create or confirm bookings.</p>
+  </header>
+
+  <main class="layout">
+    <section class="card" aria-labelledby="check-title">
+      <h2 id="check-title">Check a time</h2>
+      <p class="meta">Room: <strong id="room">-</strong></p>
+      <p class="meta">Current time (simulated, fixed for repeatable tests): <strong id="now">-</strong></p>
+
+      <p id="load-error" class="load-error" role="alert" hidden></p>
+
+      <form id="check-form" novalidate>
+        <div class="field">
+          <label for="start">Start time</label>
+          <input id="start" name="start" type="time" step="60" aria-describedby="start-help start-error">
+          <small id="start-help" class="help">Must be later than the current time. The booking must end by 24:00.</small>
+          <small id="start-error" class="error" aria-live="polite"></small>
+        </div>
+
+        <div class="field">
+          <label for="duration">Duration (minutes)</label>
+          <input id="duration" name="duration" type="text" inputmode="numeric" autocomplete="off"
+                 aria-describedby="duration-help duration-error">
+          <small id="duration-help" class="help">Whole number from 1 to 120.</small>
+          <small id="duration-error" class="error" aria-live="polite"></small>
+        </div>
+
+        <div class="field field--check">
+          <input id="blocked" name="blocked" type="checkbox">
+          <label for="blocked">Room is blocked (for example, maintenance)</label>
+        </div>
+
+        <button type="submit" disabled>Check availability</button>
+      </form>
+
+      <div id="result" class="result" role="status" aria-live="polite" hidden>
+        <p id="result-label" class="result__label"></p>
+        <p id="result-message" class="result__message"></p>
+        <p id="result-reason" class="result__reason"></p>
+      </div>
+      <p id="data-check" class="data-check"></p>
+    </section>
+
+    <section class="card" aria-labelledby="bookings-title">
+      <h2 id="bookings-title">Existing bookings (read only)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">ID</th><th scope="col">Time</th><th scope="col">Title</th></tr></thead>
+          <tbody id="bookings-body"></tbody>
+        </table>
+      </div>
+      <p class="help">Intervals that only touch (for example 10:00 to 11:00 and 11:00 to 12:00) do not overlap.</p>
+      <p class="links"><a href="tests.html">Run the shared test cases T1-T8</a></p>
+    </section>
+  </main>
+
+  <script src="rules.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
