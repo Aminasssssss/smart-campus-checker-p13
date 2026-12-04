@@ -64,6 +64,9 @@ def build_message(reason, start, duration, now, conflict):
     if reason == PAST_START:
         return f"Start time must be later than the current time ({to_hhmm(now)})."
     if reason == INVALID_DURATION:
+        if _is_int(duration) and duration > MAX_DURATION:
+            return (f"Duration is too long: {duration} minutes. The maximum is "
+                    f"{MAX_DURATION} minutes (2 hours). Choose {MAX_DURATION} minutes or less.")
         return "Duration must be a whole number from 1 to 120 minutes."
     return "The booking must end by 24:00 (midnight)."
 

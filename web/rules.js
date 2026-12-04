@@ -81,6 +81,10 @@
       case REASONS.PAST_START:
         return "Start time must be later than the current time (" + toHHMM(now) + ").";
       case REASONS.INVALID_DURATION:
+        if (isInt(duration) && duration > MAX_DURATION) {
+          return "Duration is too long: " + duration + " minutes. The maximum is " + MAX_DURATION +
+            " minutes (2 hours). Choose " + MAX_DURATION + " minutes or less.";
+        }
         return "Duration must be a whole number from 1 to 120 minutes.";
       default:
         return "The booking must end by 24:00 (midnight).";
