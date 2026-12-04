@@ -70,3 +70,17 @@ test("messages match the Python implementation", () => {
     "Start time must be later than the current time (09:00)."
   );
 });
+
+test("Issue #1/#2: 121 minutes shows the too-long message; 0 and 1.5 keep the generic one", () => {
+  const b = pairs();
+  const r = rules.check(1020, 121, contract.now, false, b);
+  assert.equal(r.available, false);
+  assert.equal(r.reason, "INVALID_DURATION");
+  assert.equal(r.message,
+    "Duration is too long: 121 minutes. The maximum is 120 minutes (2 hours). Choose 120 minutes or less.");
+  for (const d of [0, 1.5]) {
+    assert.equal(rules.check(810, d, contract.now, false, b).message,
+      "Duration must be a whole number from 1 to 120 minutes.");
+  }
+  assert.equal(rules.check(1100, 120, contract.now, false, b).reason, "OK");
+});

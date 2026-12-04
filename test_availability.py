@@ -123,5 +123,52 @@ class TestConsistencyWithBaseline(unittest.TestCase):
                     self.assertIn(result["reason"], VALIDATION_REASONS)
 
 
+class TestDurationFeedback(unittest.TestCase):
+    """Issue #1 / #2: clear feedback for a duration over 120 minutes; decisions unchanged."""
+
+    TOO_LONG_121 = ("Duration is too long: 121 minutes. The maximum is 120 minutes (2 hours). "
+                    "Choose 120 minutes or less.")
+    GENERIC = "Duration must be a whole number from 1 to 120 minutes."
+
+    def check(self, start, duration, blocked=False, existing=None):
+        return check_availability(start, duration, NOW, blocked,
+                                  contract_bookings() if existing is None else existing)
+
+    def test_121_minutes_regression(self):
+        r = self.check(1020, 121)
+        self.assertIs(r["available"], False)
+        self.assertEqual(r["reason"], INVALID_DURATION)
+        self.assertEqual(r["message"], self.TOO_LONG_121)
+
+    def test_other_values_over_max_show_the_entered_value(self):
+        r = self.check(600, 500)
+        self.assertEqual(r["reason"], INVALID_DURATION)
+        self.assertIn("500 minutes", r["message"])
+
+    def test_120_minutes_still_available(self):
+        r = self.check(1100, 120)
+        self.assertIs(r["available"], True)
+        self.assertEqual(r["reason"], OK)
+
+    def test_zero_negative_and_non_integer_keep_generic_message(self):
+        for duration in (0, -5, 1.5, None, True):
+            with self.subTest(duration=repr(duration)):
+                r = self.check(810, duration)
+                self.assertEqual(r["reason"], INVALID_DURATION)
+                self.assertEqual(r["message"], self.GENERIC)
+
+    def test_overlap_blocked_and_adjacent_unchanged(self):
+        self.assertEqual(self.check(630, 60)["reason"], OVERLAP)
+        self.assertEqual(self.check(810, 60, blocked=True)["reason"], ROOM_BLOCKED)
+        self.assertEqual(self.check(660, 60)["reason"], OK)
+
+    def test_bookings_unchanged_after_duration_checks(self):
+        existing = contract_bookings()
+        snapshot = copy.deepcopy(existing)
+        for duration in (0, 120, 121, 500):
+            check_availability(1020, duration, NOW, False, existing)
+        self.assertEqual(existing, snapshot)
+
+
 if __name__ == "__main__":
     unittest.main()
